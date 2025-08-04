@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <title>Sistema de Rifas Digitais</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f3f4f6;
+    }
+    /* Estilos para o modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    .modal-content {
+        background-color: white;
+        padding: 2rem;
+        border-radius: 0.75rem;
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        max-width: 90%;
+        width: 500px;
+        text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="min-h-screen bg-gray-50 font-sans antialiased text-gray-800 flex flex-col">
+    <!-- Cabeçalho -->
+    <header class="bg-gradient-to-r from-emerald-500 to-teal-600 shadow-md p-4 text-white text-center rounded-b-lg">
+      <h1 class="text-3xl font-bold">Sistema de Rifas Digitais</h1>
+      <p class="text-sm mt-1">Reconstrução do Templo Arthur Bernardes</p>
+      <nav class="mt-4">
+        <button id="btn-comprar" class="px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-emerald-700 shadow-lg">
+          Comprar Números
+        </button>
+        <button id="btn-admin" class="px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-transparent text-white hover:bg-white hover:bg-opacity-20">
+          Área Administrativa
+        </button>
+      </nav>
+    </header>
+
+    <!-- Conteúdo principal -->
+    <main id="main-content" class="flex-grow p-6 flex items-center justify-center">
+      <!-- Conteúdo será carregado aqui pelo JavaScript -->
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="bg-gray-800 text-white text-center p-4 text-sm rounded-t-lg mt-8">
+      <p>&copy; <span id="current-year"></span> Templo Arthur Bernardes. Todos os direitos reservados.</p>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('current-year').textContent = new Date().getFullYear();
+
+    // Referências aos elementos principais
+    const mainContent = document.getElementById('main-content');
+    const btnComprar = document.getElementById('btn-comprar');
+    const btnAdmin = document.getElementById('btn-admin');
+
+    let currentView = 'buyer'; // 'buyer' ou 'adminLogin' ou 'adminDashboard'
+
+    // Função para renderizar a página do comprador
+    function renderBuyerPage() {
+      currentView = 'buyer';
+      btnComprar.className = 'px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-emerald-700 shadow-lg';
+      btnAdmin.className = 'px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-transparent text-white hover:bg-white hover:bg-opacity-20';
+
+      mainContent.innerHTML = `
+        <div class="w-full max-w-4xl bg-white p-8 rounded-xl shadow-2xl space-y-8">
+          <h2 class="text-4xl font-extrabold text-center text-emerald-700 mb-6" id="raffle-title">
+            Carregando Rifa...
+          </h2>
+
+          <div id="premio-info" class="hidden bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-lg shadow-inner text-center">
+            <p class="font-semibold text-lg">Você está concorrendo ao prêmio promovido por <span id="revendedor-nome-premio">um revendedor</span>:</p>
+            <p class="text-2xl font-bold mt-2" id="premio-nome"></p>
+            <p class="text-sm mt-1">Valor estimado: R$ <span id="premio-valor"></span></p>
+          </div>
+
+          <div id="departamento-info" class="hidden bg-purple-50 border border-purple-200 text-purple-800 p-4 rounded-lg shadow-inner text-center">
+            <p class="font-semibold text-lg">Sua compra beneficiará o departamento:</p>
+            <p class="text-2xl font-bold mt-2" id="departamento-nome"></p>
+          </div>
+
+          <div id="numeros-grid" class="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12 gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200 shadow-inner max-h-96 overflow-y-auto">
+            <!-- Números serão carregados aqui -->
+          </div>
+
+          <div class="bg-gray-100 p-6 rounded-lg shadow-inner space-y-4">
+            <h3 class="text-2xl font-semibold text-emerald-600">Seus Números Selecionados:</h3>
+            <div id="numeros-selecionados-display" class="flex flex-wrap gap-2 text-lg font-medium">
+              <p class="text-gray-600">Nenhum número selecionado ainda.</p>
+            </div>
+            <p class="text-3xl font-bold text-right text-emerald-700">
+              Total a Pagar: <span class="text-red-600" id="total-pagar">R$ 0,00</span>
+            </p>
+          </div>
+
+          <div class="bg-gray-100 p-6 rounded-lg shadow-inner space-y-4">
+            <h3 class="text-2xl font-semibold text-emerald-600">Suas Informações:</h3>
+            <input type="text" placeholder="Seu Nome Completo" id="nome-comprador" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all" />
+            <input type="tel" placeholder="WhatsApp (91) 98765-4321" id="whatsapp-comprador" maxlength="15" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all" />
+            <p id="buyer-error-message" class="text-red-500 text-sm mt-2 hidden"></p>
+            <button id="btn-comprar-numeros" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 rounded-lg shadow-lg hover:from-emerald-600 hover:to-teal-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
+              Comprar Números
+            </button>
+          </div>
+        </div>
+      `;
+      loadBuyerPageData();
+    }
+
+    // Função para renderizar a página de login do administrador
+    function renderAdminLoginPage() {
+      currentView = 'adminLogin';
+      btnComprar.className = 'px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-transparent text-white hover:bg-white hover:bg-opacity-20';
+      btnAdmin.className = 'px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-emerald-700 shadow-lg';
+
+      mainContent.innerHTML = `
+        <div class="w-full max-w-md bg-white p-8 rounded-xl shadow-2xl space-y-6 text-center">
+          <h2 class="text-3xl font-bold text-emerald-700 mb-4">Acesso Administrativo</h2>
+          <input type="email" placeholder="E-mail" id="admin-email" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all" />
+          <input type="password" placeholder="Senha" id="admin-password" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all" />
+          <p id="admin-login-error" class="text-red-500 text-sm mt-2 hidden"></p>
+          <button id="btn-admin-login" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 rounded-lg shadow-lg hover:from-emerald-600 hover:to-teal-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed">
+            Entrar
+          </button>
+        </div>
+      `;
+      document.getElementById('btn-admin-login').addEventListener('click', handleAdminLogin);
+    }
+
+    // Função para renderizar o painel administrativo (será implementado depois)
+    function renderAdminDashboardPage() {
+      currentView = 'adminDashboard';
+      btnComprar.className = 'px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-transparent text-white hover:bg-white hover:bg-opacity-20';
+      btnAdmin.className = 'px-4 py-2 mx-2 rounded-full text-sm font-semibold transition-all duration-300 bg-white text-emerald-700 shadow-lg';
+
+      mainContent.innerHTML = `
+        <div class="w-full max-w-6xl bg-white p-8 rounded-xl shadow-2xl space-y-8">
+            <h2 class="text-4xl font-extrabold text-center text-emerald-700 mb-6">Painel Administrativo</h2>
+            <nav class="flex justify-center border-b border-gray-200 mb-6">
+                <button id="tab-sorteios" class="px-6 py-3 text-lg font-semibold border-b-2 border-emerald-500 text-emerald-700 transition-colors duration-200">Sorteios</button>
+                <button id="tab-premios" class="px-6 py-3 text-lg font-semibold border-b-2 border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors duration-200">Prêmios</button>
+                <button id="tab-departamentos" class="px-6 py-3 text-lg font-semibold border-b-2 border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors duration-200">Departamentos</button>
+                <button id="tab-revendedores" class="px-6 py-3 text-lg font-semibold border-b-2 border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors duration-200">Revendedores</button>
+                <button id="tab-pagamentos" class="px-6 py-3 text-lg font-semibold border-b-2 border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors duration-200">Pagamentos Pendentes (<span id="pagamentos-pendentes-count">0</span>)</button>
+            </nav>
+            <p id="admin-loading" class="text-center text-gray-600 hidden">Carregando...</p>
+            <p id="admin-error" class="text-center text-red-500 hidden"></p>
+            <p id="admin-message" class="text-center text-green-600 hidden"></p>
+            <div id="admin-tab-content">
+                <!-- Conteúdo das abas será carregado aqui -->
+            </div>
+            <button id="btn-admin-logout" class="w-full mt-8 bg-red-600 text-white font-bold py-3 rounded-lg shadow-lg hover:bg-red-700 transition-colors">Sair</button>
+        </div>
+      `;
+      setupAdminDashboardListeners();
+      loadAdminDashboardData();
+    }
+
+    // Event Listeners para botões de navegação
+    btnComprar.addEventListener('click', renderBuyerPage);
+    btnAdmin.addEventListener('click', renderAdminLoginPage);
+
+    // --- Lógica da Página do Comprador ---
+    let sorteioData = null;
+    let premioData = null;
+    let departamentoData = null;
+    let revendedorData = null;
+    let numerosDisponiveis = []; // Todos os números do sorteio com seus status
+    let numerosSelecionados = [];
+    let compradorUserId = localStorage.getItem('compradorUserId') || generateUUID(); // Persiste ID para o comprador
+
+    function generateUUID() {
+      // Função simples para gerar um UUID. Para um ambiente mais robusto, use uma lib.
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    }
+
+    localStorage.setItem('compradorUserId', compradorUserId);
+
+    async function loadBuyerPageData() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sortId = urlParams.get('sort');
+      const preId = urlParams.get('pre');
+      const depId = urlParams.get('dep');
+      const revId = urlParams.get('rev');
+
+      const raffleTitleElem = document.getElementById('raffle-title');
+      const buyerErrorMessage = document.getElementById('buyer-error-message');
+      buyerErrorMessage.classList.add('hidden');
+      raffleTitleElem.textContent = 'Carregando Rifa...';
+
+      if (!sortId) {
+        buyerErrorMessage.textContent = "Parâmetro 'sort' (código do sorteio) não encontrado na URL.";
+        buyerErrorMessage.classList.remove('hidden');
+        raffleTitleElem.textContent = 'Erro';
+        return;
+      }
+
+      try {
+        // Chamada ao Google Apps Script para obter os dados
+        const result = await google.script.run.withFailureHandler(function(error) {
+          buyerErrorMessage.textContent = `Erro ao carregar dados: ${error.message}`;
+          buyerErrorMessage.classList.remove('hidden');
+          raffleTitleElem.textContent = 'Erro';
+        }).getSorteioData(sortId);
+
+        if (result.error) {
+          buyerErrorMessage.textContent = result.error;
+          buyerErrorMessage.classList.remove('hidden');
+          raffleTitleElem.textContent = 'Sorteio Indisponível';
+          return;
+        }
+
+        sorteioData = result.sorteio;
+        document.getElementById('raffle-title').textContent = `Rifa: ${sorteioData.Nome}`;
+
+        // Carregar e exibir informações de prêmio, departamento e revendedor
+        if (preId && result.premios) {
+          premioData = result.premios.find(p => String(p.ID) === String(preId));
+          if (premioData) {
+            document.getElementById('premio-nome').textContent = premioData.Nome;
+            document.getElementById('premio-valor').textContent = premioData.Valor.toFixed(2).replace('.', ',');
+            if (premioData.RevendedorID && result.revendedores) {
+                revendedorData = result.revendedores.find(r => String(r.ID) === String(premioData.RevendedorID));
+                if (revendedorData) {
+                    document.getElementById('revendedor-nome-premio').textContent = revendedorData.Nome;
+                }
+            }
+            document.getElementById('premio-info').classList.remove('hidden');
+          }
+        }
+        if (depId && result.departamentos) {
+          departamentoData = result.departamentos.find(d => String(d.ID) === String(depId));
+          if (departamentoData) {
+            document.getElementById('departamento-nome').textContent = departamentoData.Nome;
+            document.getElementById('departamento-info').classList.remove('hidden');
+          }
+        }
+        if (revId && result.revendedores && !revendedorData) { // Se já carregou via premio, não sobrescreve
+            revendedorData = result.revendedores.find(r => String(r.ID) === String(revId));
+        }
+
+        // Carregar status dos números
+        const numerosResult = await google.script.run.withFailureHandler(function(error) {
+          buyerErrorMessage.textContent = `Erro ao carregar números: ${error.message}`;
+          buyerErrorMessage.classList.remove('hidden');
+        }).getNumeros(sortId);
+
+        const numerosOcupados = new Map();
+        numerosResult.forEach(n => {
+            numerosOcupados.set(String(n.Numero), n.Status);
+        });
+
+        numerosDisponiveis = [];
+        for (let i = 1; i <= sorteioData.QuantidadeNumeros; i++) {
+            numerosDisponiveis.push({ numero: i, status: numerosOcupados.get(String(i)) || 'disponivel' });
+        }
+        renderNumerosGrid();
+
+      } catch (err) {
+        console.error("Erro geral na página do comprador:", err);
+        buyerErrorMessage.textContent = "Erro inesperado ao carregar a página. Tente novamente.";
+        buyerErrorMessage.classList.remove('hidden');
+      }
+    }
+
+    function renderNumerosGrid() {
+      const numerosGrid = document.getElementById('numeros-grid');
+      const numerosSelecionadosDisplay = document.getElementById('numeros-selecionados-display');
+      const totalPagarElem = document.getElementById('total-pagar');
+
+      numerosGrid.innerHTML = ''; // Limpar grid
+      numerosSelecionadosDisplay.innerHTML = ''; // Limpar display de selecionados
+      totalPagarElem.textContent = '0,00';
+
+      numerosDisponiveis.forEach(numObj => {
+        const button = document.createElement('button');
+        let bgColor = 'bg-green-500 hover:bg-green-600';
+        let cursor = 'cursor-pointer';
+        let displayContent = numObj.numero;
+        let isDisabled = false;
+
+        const isSelected = numerosSelecionados.some(n => n.numero === numObj.numero);
+
+        if (numObj.status === 'vendido') {
+          bgColor = 'bg-red-500';
+          displayContent = 'X';
+          cursor = 'cursor-not-allowed';
+          isDisabled = true;
+        } else if (numObj.status === 'pendente' || numObj.status === 'aguardando_confirmacao') {
+          bgColor = 'bg-yellow-500';
+          displayContent = 'P';
+          cursor = 'cursor-not-allowed';
+          isDisabled = true;
+        } else if (isSelected) {
+          bgColor = 'bg-orange-500 hover:bg-orange-600';
+        }
+
+        button.className = `flex items-center justify-center p-3 rounded-md font-bold text-lg transition-colors duration-200 text-white shadow-md ${bgColor} ${cursor}`;
+        button.textContent = displayContent;
+        button.disabled = isDisabled;
+        button.dataset.numero = numObj.numero; // Armazena o número no dataset
+
+        button.addEventListener('click', () => handleNumeroClick(numObj));
+        numerosGrid.appendChild(button);
+      });
+
+      // Atualizar display de números selecionados e total
+      if (numerosSelecionados.length > 0) {
+        numerosSelecionadosDisplay.innerHTML = numerosSelecionados.map(n => `
+          <span class="bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full shadow-sm">
+            ${n.numero}
+          </span>
+        `).join('');
+      } else {
+        numerosSelecionadosDisplay.innerHTML = '<p class="text-gray-600">Nenhum número selecionado ainda.</p>';
+      }
+      totalPagarElem.textContent = (numerosSelecionados.length * sorteioData.ValorBilhete).toFixed(2).replace('.', ',');
+    }
+
+    function handleNumeroClick(numObj) {
+      if (numObj.status === 'vendido' || numObj.status === 'pendente' || numObj.status === 'aguardando_confirmacao') {
+        return;
+      }
+
+      const isSelected = numerosSelecionados.some(n => n.numero === numObj.numero);
+      if (isSelected) {
+        numerosSelecionados = numerosSelecionados.filter(n => n.numero !== numObj.numero);
+      } else {
+        numerosSelecionados.push(numObj);
+      }
+      renderNumerosGrid(); // Re-renderiza para atualizar cores e display
+    }
+
+    function formatWhatsapp(value) {
+        value = value.replace(/\D/g, "");
+        if (value.length > 0) {
+            value = "(" + value;
+            if (value.length > 3) {
+                value = value.substring(0, 3) + ") " + value.substring(3);
+            }
+            if (value.length > 10) {
+                value = value.substring(0, 10) + "-" + value.substring(10, 14);
+            }
+        }
+        return value;
+    }
+
+    // Event listener para o campo de WhatsApp
+    document.addEventListener('input', (event) => {
+        if (event.target.id === 'whatsapp-comprador') {
+            event.target.value = formatWhatsapp(event.target.value);
+        }
+    });
+
+    // Manipulador de compra de números
+    document.addEventListener('click', async (event) => {
+      if (event.target.id === 'btn-comprar-numeros') {
+        const nomeComprador = document.getElementById('nome-comprador').value.trim();
+        const whatsappComprador = document.getElementById('whatsapp-comprador').value.trim();
+        const buyerErrorMessage = document.getElementById('buyer-error-message');
+        const btnComprar = event.target;
+
+        buyerErrorMessage.classList.add('hidden');
+
+        if (numerosSelecionados.length === 0) {
+          buyerErrorMessage.textContent = "Por favor, selecione pelo menos um número.";
+          buyerErrorMessage.classList.remove('hidden');
+          return;
+        }
+        if (!nomeComprador || !whatsappComprador) {
+          buyerErrorMessage.textContent = "Por favor, preencha seu nome e WhatsApp.";
+          buyerErrorMessage.classList.remove('hidden');
+          return;
+        }
+        if (!sorteioData) {
+          buyerErrorMessage.textContent = "Dados do sorteio não carregados.";
+          buyerErrorMessage.classList.remove('hidden');
+          return;
+        }
+
+        btnComprar.disabled = true;
+        btnComprar.textContent = 'Processando...';
+
+        try {
+          const numerosParaVender = numerosSelecionados.map(n => n.numero);
+          const result = await google.script.run.withSuccessHandler(function(response) {
+            if (response.success) {
+              // Atualizar estado local dos números para 'pendente'
+              numerosDisponiveis = numerosDisponiveis.map(n =>
+                numerosParaVender.includes(n.numero) ? { ...n, status: 'pendente' } : n
+              );
+              numerosSelecionados = []; // Limpar seleção
+              renderNumerosGrid(); // Re-renderizar para mostrar 'P' nos números
+
+              showPaymentModal(sorteioData.ChavePix, sorteioData.ID, numerosParaVender, compradorUserId);
+
+            } else {
+              buyerErrorMessage.textContent = response.message;
+              buyerErrorMessage.classList.remove('hidden');
+            }
+            btnComprar.disabled = false;
+            btnComprar.textContent = 'Comprar Números';
+          }).withFailureHandler(function(error) {
+            buyerErrorMessage.textContent = `Erro ao processar compra: ${error.message}`;
+            buyerErrorMessage.classList.remove('hidden');
+            btnComprar.disabled = false;
+            btnComprar.textContent = 'Comprar Números';
+          }).buyNumbers({
+            sorteioId: sorteioData.ID,
+            numeros: numerosParaVender,
+            compradorNome: nomeComprador,
+            compradorWhatsapp: whatsappComprador,
+            premioId: premioData ? premioData.ID : null,
+            departamentoId: departamentoData ? departamentoData.ID : null,
+            revendedorId: revendedorData ? revendedorData.ID : null
+          });
+
+        } catch (err) {
+          console.error("Erro ao registrar números como pendentes:", err);
+          buyerErrorMessage.textContent = "Erro ao processar sua compra. Tente novamente.";
+          buyerErrorMessage.classList.remove('hidden');
+          btnComprar.disabled = false;
+          btnComprar.textContent = 'Comprar Números';
+        }
+      }
+    });
+
+    // --- Modal de Pagamento ---
+    function showPaymentModal(pixKey, sorteioId, numerosComprados, currentCompradorUserId) {
+        const modalHtml = `
+            <div id="payment-modal-overlay" class="modal-overlay">
+                <div class="modal-content">
+                    <h3 class="text-3xl font-bold text-emerald-700">Finalizar Pagamento</h3>
+                    <p class="text-lg text-gray-700 mt-4">Por favor, realize o pagamento via PIX para a chave abaixo:</p>
+                    <div class="bg-gray-100 p-4 rounded-lg border border-gray-200 font-mono text-xl text-gray-900 break-all mt-4">
+                        ${pixKey || "Chave PIX não cadastrada."}
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2">Após o pagamento, envie o comprovante para que seus números sejam confirmados.</p>
+
+                    <input type="file" accept="image/*" id="comprovante-file-input" class="w-full p-2 border border-gray-300 rounded-lg mt-4" />
+                    <p id="payment-modal-error" class="text-red-500 text-sm mt-2 hidden"></p>
+                    <p id="payment-modal-success" class="text-green-600 text-sm mt-2 hidden"></p>
+
+                    <button id="btn-upload-comprovante" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 rounded-lg shadow-lg hover:from-blue-600 hover:to-indigo-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mt-6">
+                        Enviar Comprovante
+                    </button>
+                    <button id="btn-close-modal" class="w-full mt-2 bg-gray-300 text-gray-800 font-bold py-3 rounded-lg hover:bg-gray-400 transition-colors">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        const paymentModalOverlay = document.getElementById('payment-modal-overlay');
+        const btnUploadComprovante = document.getElementById('btn-upload-comprovante');
+        const comprovanteFileInput = document.getElementById('comprovante-file-input');
+        const paymentModalError = document.getElementById('payment-modal-error');
+        const paymentModalSuccess = document.getElementById('payment-modal-success');
+
+        let selectedFile = null;
+
+        comprovanteFileInput.addEventListener('change', (e) => {
+            selectedFile = e.target.files[0];
+            paymentModalError.classList.add('hidden');
+        });
+
+        btnUploadComprovante.addEventListener('click', async () => {
+            if (!selectedFile) {
+                paymentModalError.textContent = "Por favor, selecione um arquivo de comprovante.";
+                paymentModalError.classList.remove('hidden');
+                return;
+            }
+
+            btnUploadComprovante.disabled = true;
+            btnUploadComprovante.textContent = 'Enviando...';
+            paymentModalError.classList.add('hidden');
+            paymentModalSuccess.classList.add('hidden');
+
+            const reader = new FileReader();
+            reader.readAsDataURL(selectedFile);
+            reader.onloadend = async () => {
+                const base64Data = reader.result.split(',')[1]; // Remove o prefixo data:image/...
+
+                try {
+                    // Para cada número comprado, envia o comprovante e atualiza o status
+                    // Em uma aplicação real, seria melhor enviar uma única vez para todos os números daquela transação
+                    // e vincular o comprovante à transação, não a cada número individualmente.
+                    // Para esta demo, vamos atualizar cada número.
+                    let allSuccess = true;
+                    for (const num of numerosComprados) {
+                        const uploadResult = await google.script.run.withSuccessHandler(function(response) {
+                            if (response.success) {
+                                paymentModalSuccess.textContent = "Comprovante enviado com sucesso!";
+                                paymentModalSuccess.classList.remove('hidden');
+                                setTimeout(() => {
+                                    paymentModalOverlay.remove();
+                                    // Opcional: recarregar a página ou atualizar o status dos números localmente
+                                    // window.location.reload();
+                                }, 2000);
+                            } else {
+                                paymentModalError.textContent = response.message;
+                                paymentModalError.classList.remove('hidden');
+                                allSuccess = false;
+                            }
+                        }).withFailureHandler(function(error) {
+                            paymentModalError.textContent = `Erro no upload: ${error.message}`;
+                            paymentModalError.classList.remove('hidden');
+                            allSuccess = false;
+                        }).uploadComprovante({
+                            name: selectedFile.name,
+                            mimeType: selectedFile.type,
+                            data: base64Data
+                        }, sorteioId, num, currentCompradorUserId);
+
+                        if (!allSuccess) break; // Se um falhar, para o loop
+                    }
+                    
+                    if (allSuccess) {
+                        paymentModalSuccess.textContent = "Comprovante(s) enviado(s) com sucesso! Seus números estão aguardando confirmação.";
+                        paymentModalSuccess.classList.remove('hidden');
+                        // Atualiza os números na grade para 'aguardando_confirmacao'
+                        numerosDisponiveis = numerosDisponiveis.map(n =>
+                            numerosComprados.includes(n.numero) ? { ...n, status: 'aguardando_confirmacao' } : n
+                        );
+                        renderNumerosGrid();
+                        setTimeout(() => {
+                            paymentModalOverlay.remove();
+                            alert("Seu comprovante foi enviado! Aguarde a confirmação do administrador. Você será notificado via WhatsApp."); // Usar modal customizado em produção
+                            window.location.reload(); // Recarregar para limpar o estado
+                        }, 2000);
+                    }
+
+
+                } catch (err) {
+                    console.error("Erro ao fazer upload do comprovante:", err);
+                    paymentModalError.textContent = "Erro ao enviar comprovante. Tente novamente.";
+                    paymentModalError.classList.remove('hidden');
+                } finally {
+                    btnUploadComprovante.disabled = false;
+                    btnUploadComprovante.textContent = 'Enviar Comprovante';
+                }
+            };
+        });
+
+        document.getElementById('btn-close-modal').addEventListener('click', () => {
+            paymentModalOverlay.remove();
+            // Opcional: recarregar a página ou reverter o status dos números de 'pendente' para 'disponivel'
+            // window.location.reload();
+        });
+    }
+
+    // --- Lógica da Página de Login Administrativo ---
+    async function handleAdminLogin() {
+      const email = document.getElementById('admin-email').value;
+      const password = document.getElementById('admin-password').value;
+      const adminLoginError = document.getElementById('admin-login-error');
+      const btnAdminLogin = document.getElementById('btn-admin-login');
+
+      adminLoginError.classList.add('hidden');
+      btnAdminLogin.disabled = true;
+      btnAdminLogin.textContent = 'Entrando...';
+
+      try {
+        const result = await google.script.run.withSuccessHandler(function(response) {
+          if (response.success) {
+            localStorage.setItem('isAdminLoggedIn', 'true'); // Armazena estado de login
+            renderAdminDashboardPage();
+          } else {
+            adminLoginError.textContent = response.message;
+            adminLoginError.classList.remove('hidden');
+            btnAdminLogin.disabled = false;
+            btnAdminLogin.textContent = 'Entrar';
+          }
+        }).withFailureHandler(function(error) {
+          adminLoginError.textContent = `Erro de login: ${error.message}`;
+          adminLoginError.classList.remove('hidden');
+          btnAdminLogin.disabled = false;
+          btnAdminLogin.textContent = 'Entrar';
+        }).adminLogin(email, password);
+      } catch (err) {
+        console.error("Erro no login do admin:", err);
+        adminLoginError.textContent = "Erro inesperado ao tentar logar.";
+        adminLoginError.classList.remove('hidden');
+        btnAdminLogin.disabled = false;
+        btnAdminLogin.textContent = 'Entrar';
+      }
+    }
+
+    // --- Lógica do Painel Administrativo ---
+    let adminDashboardData = { sorteios: [], premios: [], departamentos: [], revendedores: [], pagamentosPendentes: [] };
+    let activeAdminTab = 'sorteios'; // Estado para a aba ativa no admin
+
+    function setupAdminDashboardListeners() {
+        document.getElementById('tab-sorteios').addEventListener('click', () => setActiveAdminTab('sorteios'));
+        document.getElementById('tab-premios').addEventListener('click', () => setActiveAdminTab('premios'));
+        document.getElementById('tab-departamentos').addEventListener('click', () => setActiveAdminTab('departamentos'));
+        document.getElementById('tab-revendedores').addEventListener('click', () => setActiveAdminTab('revendedores'));
+        document.getElementById('tab-pagamentos').addEventListener('click', () => setActiveAdminTab('pagamentos'));
+        document.getElementById('btn-admin-logout').addEventListener('click', handleAdminLogout);
+    }
+
+    function setActiveAdminTab(tabName) {
+        activeAdminTab = tabName;
+        const tabs = ['sorteios', 'premios', 'departamentos', 'revendedores', 'pagamentos'];
+        tabs.forEach(tab => {
+            const btn = document.getElementById(`tab-${tab}`);
+            if (btn) {
+                if (tab === tabName) {
+                    btn.className = 'px-6 py-3 text-lg font-semibold border-b-2 border-emerald-500 text-emerald-700 transition-colors duration-200';
+                } else {
+                    btn.className = 'px-6 py-3 text-lg font-semibold border-b-2 border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors duration-200';
+                }
+            }
+        });
+        loadAdminDashboardData(); // Recarrega os dados da aba ativa
+    }
+
+    async function loadAdminDashboardData() {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        const adminTabContent = document.getElementById('admin-tab-content');
+        const pagamentosPendentesCount = document.getElementById('pagamentos-pendentes-count');
+
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+        adminTabContent.innerHTML = '';
+
+        try {
+            const result = await google.script.run.withSuccessHandler(function(response) {
+                // Garante que adminDashboardData sempre será um objeto válido
+                adminDashboardData = response && typeof response === 'object' ? response : {
+                    sorteios: [],
+                    premios: [],
+                    departamentos: [],
+                    revendedores: [],
+                    pagamentosPendentes: []
+                };
+                // Garante que pagamentosPendentes seja array
+                adminDashboardData.pagamentosPendentes = Array.isArray(adminDashboardData.pagamentosPendentes) ? adminDashboardData.pagamentosPendentes : [];
+                pagamentosPendentesCount.textContent = adminDashboardData.pagamentosPendentes.length;
+                renderAdminTabContent();
+                adminLoading.classList.add('hidden');
+            }).withFailureHandler(function(error) {
+                adminError.textContent = `Erro ao carregar dados: ${error.message}`;
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }).getAdminDashboardData();
+        } catch (err) {
+            console.error("Erro ao carregar dashboard:", err);
+            adminError.textContent = "Erro inesperado ao carregar o painel administrativo.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+        }
+    }
+
+    function renderAdminTabContent() {
+        const adminTabContent = document.getElementById('admin-tab-content');
+        adminTabContent.innerHTML = ''; // Limpa antes de renderizar
+
+        if (activeAdminTab === 'sorteios') {
+            adminTabContent.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold text-emerald-600">Gerenciar Sorteios</h3>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner space-y-4">
+                        <h4 class="text-xl font-medium text-gray-700">Adicionar Novo Sorteio</h4>
+                        <input type="text" placeholder="Nome do Sorteio" id="new-sorteio-nome" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="number" placeholder="Quantidade de Números" id="new-sorteio-quantidade" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="number" placeholder="Valor do Bilhete (R$)" id="new-sorteio-valor" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="date" placeholder="Data do Sorteio" id="new-sorteio-data" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="text" placeholder="Meio do Sorteio (Loteria Federal / Local)" id="new-sorteio-meio" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="text" placeholder="Chave PIX para Recebimento" id="new-sorteio-pix" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="number" placeholder="Perc. Prêmio (%)" id="new-sorteio-perc-premio" class="p-2 border rounded-md" />
+                            <input type="number" placeholder="Perc. Comissão Revendedor (%)" id="new-sorteio-perc-comissao" class="p-2 border rounded-md" />
+                            <input type="number" placeholder="Perc. Departamento (%)" id="new-sorteio-perc-departamento" class="p-2 border rounded-md" />
+                            <input type="number" placeholder="Perc. Templo (%)" id="new-sorteio-perc-templo" class="p-2 border rounded-md" />
+                        </div>
+                        <button id="btn-add-sorteio" class="w-full bg-emerald-500 text-white py-2 rounded-md hover:bg-emerald-600 transition-colors">Adicionar Sorteio</button>
+                    </div>
+
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-medium text-gray-700 mb-4">Sorteios Existentes</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white rounded-lg shadow-md">
+                                <thead>
+                                    <tr class="bg-gray-200 text-gray-700 uppercase text-sm leading-normal">
+                                        <th class="py-3 px-6 text-left">Nome</th>
+                                        <th class="py-3 px-6 text-left">Números</th>
+                                        <th class="py-3 px-6 text-left">Valor Bilhete</th>
+                                        <th class="py-3 px-6 text-left">Data Sorteio</th>
+                                        <th class="py-3 px-6 text-left">Status</th>
+                                        <th class="py-3 px-6 text-left">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-gray-600 text-sm font-light" id="sorteios-table-body">
+                                    ${adminDashboardData.sorteios.map(s => `
+                                        <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                            <td class="py-3 px-6 text-left whitespace-nowrap">${s.Nome}</td>
+                                            <td class="py-3 px-6 text-left">
+                                                <input type="number" value="${s.QuantidadeNumeros}" onchange="handleUpdateSorteio('${s.ID}', 'QuantidadeNumeros', this.value)" class="w-24 p-1 border border-gray-300 rounded-md" />
+                                            </td>
+                                            <td class="py-3 px-6 text-left">R$ ${s.ValorBilhete.toFixed(2).replace('.', ',')}</td>
+                                            <td class="py-3 px-6 text-left">${s.DataSorteio}</td>
+                                            <td class="py-3 px-6 text-left">
+                                                <select onchange="handleUpdateSorteio('${s.ID}', 'Status', this.value)" class="p-1 border border-gray-300 rounded-md">
+                                                    <option value="ativo" ${s.Status === 'ativo' ? 'selected' : ''}>Ativo</option>
+                                                    <option value="finalizado" ${s.Status === 'finalizado' ? 'selected' : ''}>Finalizado</option>
+                                                </select>
+                                            </td>
+                                            <td class="py-3 px-6 text-left">
+                                                <!-- Ações adicionais -->
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('btn-add-sorteio').addEventListener('click', handleAddSorteio);
+        } else if (activeAdminTab === 'premios') {
+            adminTabContent.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold text-emerald-600">Gerenciar Prêmios</h3>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner space-y-4">
+                        <h4 class="text-xl font-medium text-gray-700">Adicionar Novo Prêmio</h4>
+                        <input type="text" placeholder="Nome do Prêmio" id="new-premio-nome" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="number" placeholder="Valor do Prêmio (R$)" id="new-premio-valor" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <select id="new-premio-sorteio-id" class="w-full p-2 border border-gray-300 rounded-md">
+                            <option value="">Selecione o Sorteio</option>
+                            ${adminDashboardData.sorteios.map(s => `<option value="${s.ID}">${s.Nome}</option>`).join('')}
+                        </select>
+                        <select id="new-premio-revendedor-id" class="w-full p-2 border border-gray-300 rounded-md">
+                            <option value="">Selecione o Revendedor</option>
+                            ${adminDashboardData.revendedores.map(r => `<option value="${r.ID}">${r.Nome}</option>`).join('')}
+                        </select>
+                        <button id="btn-add-premio" class="w-full bg-emerald-500 text-white py-2 rounded-md hover:bg-emerald-600 transition-colors">Adicionar Prêmio</button>
+                    </div>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-medium text-gray-700 mb-4">Prêmios Existentes</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white rounded-lg shadow-md">
+                                <thead>
+                                    <tr class="bg-gray-200 text-gray-700 uppercase text-sm leading-normal">
+                                        <th class="py-3 px-6 text-left">Nome</th>
+                                        <th class="py-3 px-6 text-left">Valor</th>
+                                        <th class="py-3 px-6 text-left">Sorteio</th>
+                                        <th class="py-3 px-6 text-left">Revendedor</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-gray-600 text-sm font-light">
+                                    ${adminDashboardData.premios.map(p => `
+                                        <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                            <td class="py-3 px-6 text-left">${p.Nome}</td>
+                                            <td class="py-3 px-6 text-left">R$ ${p.Valor.toFixed(2).replace('.', ',')}</td>
+                                            <td class="py-3 px-6 text-left">${adminDashboardData.sorteios.find(s => String(s.ID) === String(p.SorteioID))?.Nome || 'N/A'}</td>
+                                            <td class="py-3 px-6 text-left">${adminDashboardData.revendedores.find(r => String(r.ID) === String(p.RevendedorID))?.Nome || 'N/A'}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('btn-add-premio').addEventListener('click', handleAddPremio);
+        } else if (activeAdminTab === 'departamentos') {
+            adminTabContent.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold text-emerald-600">Gerenciar Departamentos</h3>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner space-y-4">
+                        <h4 class="text-xl font-medium text-gray-700">Adicionar Novo Departamento</h4>
+                        <input type="text" placeholder="Nome do Departamento" id="new-departamento-nome" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="text" placeholder="Nome do Responsável" id="new-departamento-responsavel" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="text" placeholder="Chave PIX do Departamento" id="new-departamento-pix" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <button id="btn-add-departamento" class="w-full bg-emerald-500 text-white py-2 rounded-md hover:bg-emerald-600 transition-colors">Adicionar Departamento</button>
+                    </div>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-medium text-gray-700 mb-4">Departamentos Existentes</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white rounded-lg shadow-md">
+                                <thead>
+                                    <tr class="bg-gray-200 text-gray-700 uppercase text-sm leading-normal">
+                                        <th class="py-3 px-6 text-left">Nome</th>
+                                        <th class="py-3 px-6 text-left">Responsável</th>
+                                        <th class="py-3 px-6 text-left">Chave PIX</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-gray-600 text-sm font-light">
+                                    ${adminDashboardData.departamentos.map(d => `
+                                        <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                            <td class="py-3 px-6 text-left">${d.Nome}</td>
+                                            <td class="py-3 px-6 text-left">${d.Responsavel}</td>
+                                            <td class="py-3 px-6 text-left break-all">${d.ChavePix}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('btn-add-departamento').addEventListener('click', handleAddDepartamento);
+        } else if (activeAdminTab === 'revendedores') {
+            adminTabContent.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold text-emerald-600">Gerenciar Revendedores</h3>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner space-y-4">
+                        <h4 class="text-xl font-medium text-gray-700">Adicionar Novo Revendedor</h4>
+                        <input type="text" placeholder="Nome do Revendedor" id="new-revendedor-nome" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <input type="text" placeholder="Contato (WhatsApp ou Email)" id="new-revendedor-contato" class="w-full p-2 border border-gray-300 rounded-md" />
+                        <button id="btn-add-revendedor" class="w-full bg-emerald-500 text-white py-2 rounded-md hover:bg-emerald-600 transition-colors">Adicionar Revendedor</button>
+                    </div>
+                    <div class="bg-gray-50 p-6 rounded-lg shadow-inner">
+                        <h4 class="text-xl font-medium text-gray-700 mb-4">Revendedores Existentes</h4>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white rounded-lg shadow-md">
+                                <thead>
+                                    <tr class="bg-gray-200 text-gray-700 uppercase text-sm leading-normal">
+                                        <th class="py-3 px-6 text-left">Nome</th>
+                                        <th class="py-3 px-6 text-left">Contato</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-gray-600 text-sm font-light">
+                                    ${adminDashboardData.revendedores.map(r => `
+                                        <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                            <td class="py-3 px-6 text-left">${r.Nome}</td>
+                                            <td class="py-3 px-6 text-left">${r.Contato}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('btn-add-revendedor').addEventListener('click', handleAddRevendedor);
+        } else if (activeAdminTab === 'pagamentos') {
+            adminTabContent.innerHTML = `
+                <div class="space-y-6">
+                    <h3 class="text-2xl font-semibold text-emerald-600">Pagamentos Pendentes</h3>
+                    ${adminDashboardData.pagamentosPendentes.length === 0 ? `
+                        <p class="text-center text-gray-600">Nenhum pagamento aguardando confirmação.</p>
+                    ` : `
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full bg-white rounded-lg shadow-md">
+                                <thead>
+                                    <tr class="bg-gray-200 text-gray-700 uppercase text-sm leading-normal">
+                                        <th class="py-3 px-6 text-left">Sorteio</th>
+                                        <th class="py-3 px-6 text-left">Número</th>
+                                        <th class="py-3 px-6 text-left">Comprador</th>
+                                        <th class="py-3 px-6 text-left">WhatsApp</th>
+                                        <th class="py-3 px-6 text-left">Comprovante</th>
+                                        <th class="py-3 px-6 text-left">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="text-gray-600 text-sm font-light">
+                                    ${adminDashboardData.pagamentosPendentes.map(p => `
+                                        <tr class="border-b border-gray-200 hover:bg-gray-100">
+                                            <td class="py-3 px-6 text-left">${p.sorteioNome}</td>
+                                            <td class="py-3 px-6 text-left">${p.Numero}</td>
+                                            <td class="py-3 px-6 text-left">${p.CompradorNome || 'N/A'}</td>
+                                            <td class="py-3 px-6 text-left">${p.CompradorWhatsapp || 'N/A'}</td>
+                                            <td class="py-3 px-6 text-left">
+                                                ${p.ComprovanteURL ? `<a href="${p.ComprovanteURL}" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">Ver Comprovante</a>` : 'N/A'}
+                                            </td>
+                                            <td class="py-3 px-6 text-left flex gap-2">
+                                                <button onclick="handleConfirmPayment('${p.SorteioID}', '${p.Numero}')" class="bg-green-500 text-white px-3 py-1 rounded-md text-sm hover:bg-green-600 transition-colors">Confirmar</button>
+                                                <button onclick="handleRejectPayment('${p.SorteioID}', '${p.Numero}')" class="bg-red-500 text-white px-3 py-1 rounded-md text-sm hover:bg-red-600 transition-colors">Rejeitar</button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+    }
+
+    // Admin CRUD functions (called directly from HTML onclick/onchange for simplicity)
+    window.handleUpdateSorteio = async (id, field, value) => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+        try {
+            const updateData = {};
+            updateData[field] = field.includes('Perc') || field === 'QuantidadeNumeros' || field === 'ValorBilhete' ? parseFloat(value) : value;
+            const result = await google.script.run.withSuccessHandler(function(response) {
+                if (response.success) {
+                    adminMessage.textContent = response.message;
+                    adminMessage.classList.remove('hidden');
+                    loadAdminDashboardData(); // Recarregar dados
+                } else {
+                    adminError.textContent = response.message;
+                    adminError.classList.remove('hidden');
+                }
+                adminLoading.classList.add('hidden');
+            }).withFailureHandler(function(error) {
+                adminError.textContent = `Erro ao atualizar: ${error.message}`;
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }).updateSorteio(id, updateData);
+        } catch (err) {
+            console.error("Erro ao atualizar sorteio:", err);
+            adminError.textContent = "Erro inesperado ao atualizar sorteio.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    window.handleAddSorteio = async () => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+
+        const newSorteio = {
+            Nome: document.getElementById('new-sorteio-nome').value,
+            QuantidadeNumeros: parseInt(document.getElementById('new-sorteio-quantidade').value) || 0,
+            ValorBilhete: parseFloat(document.getElementById('new-sorteio-valor').value) || 0,
+            DataSorteio: document.getElementById('new-sorteio-data').value,
+            MeioSorteio: document.getElementById('new-sorteio-meio').value,
+            ChavePix: document.getElementById('new-sorteio-pix').value,
+            Status: 'ativo',
+            PercPremio: parseFloat(document.getElementById('new-sorteio-perc-premio').value) || 0,
+            PercComissaoRevendedor: parseFloat(document.getElementById('new-sorteio-perc-comissao').value) || 0,
+            PercDepartamento: parseFloat(document.getElementById('new-sorteio-perc-departamento').value) || 0,
+            PercTemplo: parseFloat(document.getElementById('new-sorteio-perc-templo').value) || 0
+        };
+
+        const totalPerc = newSorteio.PercPremio + newSorteio.PercComissaoRevendedor + newSorteio.PercDepartamento + newSorteio.PercTemplo;
+        if (totalPerc !== 100) {
+            adminError.textContent = "A soma das porcentagens (Prêmio, Comissão, Departamento, Templo) deve ser 100%.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const result = await google.script.run.withSuccessHandler(function(response) {
+                if (response.success) {
+                    adminMessage.textContent = response.message;
+                    adminMessage.classList.remove('hidden');
+                    // Limpar formulário
+                    document.getElementById('new-sorteio-nome').value = '';
+                    document.getElementById('new-sorteio-quantidade').value = '0';
+                    document.getElementById('new-sorteio-valor').value = '0';
+                    document.getElementById('new-sorteio-data').value = '';
+                    document.getElementById('new-sorteio-meio').value = '';
+                    document.getElementById('new-sorteio-pix').value = '';
+                    document.getElementById('new-sorteio-perc-premio').value = '0';
+                    document.getElementById('new-sorteio-perc-comissao').value = '0';
+                    document.getElementById('new-sorteio-perc-departamento').value = '0';
+                    document.getElementById('new-sorteio-perc-templo').value = '0';
+                    loadAdminDashboardData(); // Recarregar dados
+                } else {
+                    adminError.textContent = response.message;
+                    adminError.classList.remove('hidden');
+                }
+                adminLoading.classList.add('hidden');
+            }).withFailureHandler(function(error) {
+                adminError.textContent = `Erro ao adicionar sorteio: ${error.message}`;
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }).addSorteio(newSorteio);
+        } catch (err) {
+            console.error("Erro ao adicionar sorteio:", err);
+            adminError.textContent = "Erro inesperado ao adicionar sorteio.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    window.handleAddPremio = async () => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+
+        const newPremio = {
+            Nome: document.getElementById('new-premio-nome').value,
+            Valor: parseFloat(document.getElementById('new-premio-valor').value) || 0,
+            SorteioID: document.getElementById('new-premio-sorteio-id').value,
+            RevendedorID: document.getElementById('new-premio-revendedor-id').value
+        };
+
+        if (!newPremio.Nome || !newPremio.SorteioID || !newPremio.RevendedorID) {
+            adminError.textContent = "Preencha todos os campos obrigatórios para o prêmio.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const result = await google.script.run.withSuccessHandler(function(response) {
+                if (response.success) {
+                    adminMessage.textContent = response.message;
+                    adminMessage.classList.remove('hidden');
+                    document.getElementById('new-premio-nome').value = '';
+                    document.getElementById('new-premio-valor').value = '0';
+                    document.getElementById('new-premio-sorteio-id').value = '';
+                    document.getElementById('new-premio-revendedor-id').value = '';
+                    loadAdminDashboardData();
+                } else {
+                    adminError.textContent = response.message;
+                    adminError.classList.remove('hidden');
+                }
+                adminLoading.classList.add('hidden');
+            }).withFailureHandler(function(error) {
+                adminError.textContent = `Erro ao adicionar prêmio: ${error.message}`;
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }).addPremio(newPremio);
+        } catch (err) {
+            console.error("Erro ao adicionar prêmio:", err);
+            adminError.textContent = "Erro inesperado ao adicionar prêmio.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    window.handleAddDepartamento = async () => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+
+        const newDepartamento = {
+            Nome: document.getElementById('new-departamento-nome').value,
+            Responsavel: document.getElementById('new-departamento-responsavel').value,
+            ChavePix: document.getElementById('new-departamento-pix').value
+        };
+
+        if (!newDepartamento.Nome || !newDepartamento.Responsavel || !newDepartamento.ChavePix) {
+            adminError.textContent = "Preencha todos os campos obrigatórios para o departamento.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const result = await google.script.run.withSuccessHandler(function(response) {
+                if (response.success) {
+                    adminMessage.textContent = response.message;
+                    adminMessage.classList.remove('hidden');
+                    document.getElementById('new-departamento-nome').value = '';
+                    document.getElementById('new-departamento-responsavel').value = '';
+                    document.getElementById('new-departamento-pix').value = '';
+                    loadAdminDashboardData();
+                } else {
+                    adminError.textContent = response.message;
+                    adminError.classList.remove('hidden');
+                }
+                adminLoading.classList.add('hidden');
+            }).withFailureHandler(function(error) {
+                adminError.textContent = `Erro ao adicionar departamento: ${error.message}`;
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }).addDepartamento(newDepartamento);
+        } catch (err) {
+            console.error("Erro ao adicionar departamento:", err);
+            adminError.textContent = "Erro inesperado ao adicionar departamento.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    window.handleAddRevendedor = async () => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+
+        const newRevendedor = {
+            Nome: document.getElementById('new-revendedor-nome').value,
+            Contato: document.getElementById('new-revendedor-contato').value
+        };
+
+        if (!newRevendedor.Nome || !newRevendedor.Contato) {
+            adminError.textContent = "Preencha todos os campos obrigatórios para o revendedor.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const result = await google.script.run.withSuccessHandler(function(response) {
+                if (response.success) {
+                    adminMessage.textContent = response.message;
+                    adminMessage.classList.remove('hidden');
+                    document.getElementById('new-revendedor-nome').value = '';
+                    document.getElementById('new-revendedor-contato').value = '';
+                    loadAdminDashboardData();
+                } else {
+                    adminError.textContent = response.message;
+                    adminError.classList.remove('hidden');
+                }
+                adminLoading.classList.add('hidden');
+            }).withFailureHandler(function(error) {
+                adminError.textContent = `Erro ao adicionar revendedor: ${error.message}`;
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }).addRevendedor(newRevendedor);
+        } catch (err) {
+            console.error("Erro ao adicionar revendedor:", err);
+            adminError.textContent = "Erro inesperado ao adicionar revendedor.";
+            adminError.classList.remove('hidden');
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    window.handleConfirmPayment = async (sorteioId, numero) => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+
+        if (confirm(`Tem certeza que deseja confirmar o pagamento para o número ${numero} do sorteio ${sorteioId}?`)) {
+            try {
+                const result = await google.script.run.withSuccessHandler(function(response) {
+                    if (response.success) {
+                        adminMessage.textContent = response.message;
+                        adminMessage.classList.remove('hidden');
+                        loadAdminDashboardData(); // Recarregar pagamentos pendentes
+                    } else {
+                        adminError.textContent = response.message;
+                        adminError.classList.remove('hidden');
+                    }
+                    adminLoading.classList.add('hidden');
+                }).withFailureHandler(function(error) {
+                    adminError.textContent = `Erro ao confirmar pagamento: ${error.message}`;
+                    adminError.classList.remove('hidden');
+                    adminLoading.classList.add('hidden');
+                }).confirmPayment(sorteioId, numero);
+            } catch (err) {
+                console.error("Erro ao confirmar pagamento:", err);
+                adminError.textContent = "Erro inesperado ao confirmar pagamento.";
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }
+        } else {
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    window.handleRejectPayment = async (sorteioId, numero) => {
+        const adminLoading = document.getElementById('admin-loading');
+        const adminError = document.getElementById('admin-error');
+        const adminMessage = document.getElementById('admin-message');
+        adminLoading.classList.remove('hidden');
+        adminError.classList.add('hidden');
+        adminMessage.classList.add('hidden');
+
+        if (confirm(`Tem certeza que deseja REJEITAR o pagamento para o número ${numero} do sorteio ${sorteioId}? Isso tornará o número disponível novamente.`)) {
+            try {
+                const result = await google.script.run.withSuccessHandler(function(response) {
+                    if (response.success) {
+                        adminMessage.textContent = response.message;
+                        adminMessage.classList.remove('hidden');
+                        loadAdminDashboardData(); // Recarregar pagamentos pendentes
+                    } else {
+                        adminError.textContent = response.message;
+                        adminError.classList.remove('hidden');
+                    }
+                    adminLoading.classList.add('hidden');
+                }).withFailureHandler(function(error) {
+                    adminError.textContent = `Erro ao rejeitar pagamento: ${error.message}`;
+                    adminError.classList.remove('hidden');
+                    adminLoading.classList.add('hidden');
+                }).rejectPayment(sorteioId, numero);
+            } catch (err) {
+                console.error("Erro ao rejeitar pagamento:", err);
+                adminError.textContent = "Erro inesperado ao rejeitar pagamento.";
+                adminError.classList.remove('hidden');
+                adminLoading.classList.add('hidden');
+            }
+        } else {
+            adminLoading.classList.add('hidden');
+        }
+    };
+
+    function handleAdminLogout() {
+        localStorage.removeItem('isAdminLoggedIn');
+        renderAdminLoginPage();
+    }
+
+    // Inicializa a página correta ao carregar
+    document.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('isAdminLoggedIn') === 'true') {
+        renderAdminDashboardPage();
+      } else {
+        renderBuyerPage();
+      }
+    });
+  </script>
+</body>
+</html>
